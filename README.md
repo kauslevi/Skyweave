@@ -19,6 +19,28 @@ Optional: In the ChatGPT desktop app, open Settings → Skydive → Custom instr
 
 Skyweave needs a Windows x64 desktop with .NET Framework 4.8. The optional shortcut also requires a compatible x64 Visual C++ v14 runtime. Skydive is separate. Opening it may start the microphone and use your account allowance. Skyweave needs no paid API key.
 
+## Skyweave at a glance
+
+*UI illustrations from the 5.1.1 preview, rendered offscreen with sample content.*
+
+### Floating companion
+
+<img src="images/floating-companion-illustration.png" width="242" alt="Compact Skyweave Voice reply control with a speaker icon and an options menu">
+
+The floating Voice reply control with speech enabled.
+
+### Expanded reply
+
+<img src="images/expanded-reply-illustration.png" width="310" alt="Expanded Voice reply panel showing the sample draft Export complete in a gold focus outline beside Send">
+
+Review a reply in the highlighted field before choosing **Send**.
+
+### Settings
+
+<img src="images/settings-illustration.png" width="558" alt="Skyweave setup with Windows default selected, volume at 70 percent and all optional switches off">
+
+Choose a Windows voice, set volume and manage optional microphone, audio and idle controls.
+
 ## Controls
 
 | What you want | What to do |
