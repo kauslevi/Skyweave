@@ -4,7 +4,7 @@ Use an independent, empty local working directory containing a verified copy of 
 
 The command block below is an independent rebuild recipe for a fresh folder with the source tree. The local review compiled the managed program with explicit Microsoft tool paths and references. The unchanged native build and both native source files were verified against the earlier /MD evaluation build. Compiler outputs and intermediates were staged separately. This combined recipe and automatic discovery from a Native Tools environment have not been executed as a script.
 
-The local toolchain used the Framework64 C# compiler 4.8.9363.0, x64 MSVC 14.51.36231 and Windows SDK 10.0.26100.0. The native build uses /MD and requires an installed x64 v14 runtime at least as recent as the 14.51 toolset. No custom icon or optional renderer is included. Only the 31 named managed sources and two native inputs are needed.
+The local toolchain used the Framework64 C# compiler 4.8.9363.0, x64 MSVC 14.51.36231 and Windows SDK 10.0.26100.0. The native build uses /MD and requires an installed x64 v14 runtime at least as recent as the 14.51 toolset. No custom icon or external speech runtime is included. The managed app contains the installer and project pipe adapter. Only the 35 named managed sources and two native inputs are needed.
 
 Keep the intermediate folder private. Expect four files in Windows-x64/app. The three managed names must match byte for byte within a single build. Binary hashes can differ between builds. Retain any failed attempt separately. Do not launch either program as a build step.
 
@@ -32,7 +32,7 @@ $bin=Join-Path $windows 'app'
 $tools=@("$framework\csc.exe","$compilerbin\cl.exe","$compilerbin\link.exe")
 $names=@(
     'Avoidance','Captions','ChatStyle','DesktopData','DesktopLink',
-    'DesktopTools','Dock','Ducking','IdleWatch','JobMonitor',
+    'DesktopTools','Dock','Ducking','IdleWatch','JobMonitor','KokoroAdapter','KokoroFiles','KokoroInstaller','KokoroProgress',
     'LocalCommands','LocalVoice','MicGuard','Narration','Panel',
     'PortableSettings','Program','ProtectedFiles','QuickActions','RenderDelivery','ReplyLayout',
     'RendererWave','Rim','SelectArea','SkydiveProcess','SkydiveState',
@@ -42,7 +42,7 @@ $managed=@(foreach($name in $names){Join-Path $source "Voice\$name.cs"})
 $native=Join-Path $source 'Shortcut\SkydiveShortcut.cpp'
 $inputs=$managed+@($native,(Join-Path $source 'Shortcut\Gesture.h'))
 $refNames=@('mscorlib.dll','Accessibility.dll','System.dll','System.Core.dll','System.Drawing.dll','System.Windows.Forms.dll',
-    'System.Security.dll','System.Web.Extensions.dll','System.Xml.dll','WPF\UIAutomationClient.dll',
+    'System.Security.dll','System.IO.Compression.dll','System.Web.Extensions.dll','System.Xml.dll','WPF\UIAutomationClient.dll',
     'WPF\UIAutomationTypes.dll','WPF\WindowsBase.dll')
 $refs=@(foreach($ref in $refNames){Join-Path $framework $ref})
 $refs+=Join-Path $env:windir 'Microsoft.NET\assembly\GAC_MSIL\System.Speech\v4.0_4.0.0.0__31bf3856ad364e35\System.Speech.dll'

@@ -1,17 +1,16 @@
-# Skyweave 5.1.1 for Windows x64
+# Skyweave 5.1.2 for Windows x64
 
-**Unsigned preview.** Download **Skyweave-5.1.1-Windows-x64.zip** from the release assets. The automatic GitHub source archives contain code only. Compare the ZIP with the accompanying SHA-256 file, extract the whole folder and read START-HERE.md.
+**Unsigned preview.** Download **Skyweave-5.1.2-Windows-x64.zip** and its checksum. Extract the folder and open **app → Skydive Voice.exe**. Keep the four app files together.
 
-## Highlights
+## Changes
 
-- Find **Skyweave Voice reply** beside the Skydive composer. Open it to see the Reply field, focus indicator and Send button.
-- Questions can lead the status card while speech keeps the original order. Natural sentences beginning with Now or Why keep those words.
-- Keep a preferred voice and volume across sessions. Windows speech is optional. The download includes no separate voice models.
-- Optional Ctrl + middle-click lets you open or close Skydive. A forced quit always requires confirmation and can interrupt work. The idle watchdog uses normal close only.
-- Settings checks help preserve externally changed files. If a save fails, reopen Skyweave before retrying.
+- Install six local Kokoro voices with one button in setup or the Voice menu. The 405 MB download is optional. The installer verifies 16 files, runs a silent speech check and preserves an existing voice folder. No paid API or separate Python setup is needed.
+- The expanded **Reply** label uses one measured line so the final “y” has room.
+- Progress messages use natural sentences. Explicit Progress and Details fields and earlier paired labels are accepted. The speech preview now uses a short, conversational sample.
+- An active unmuted Skydive microphone can suppress playback. Microphone permission and volume remain separate choices.
 
-## Limitations
+## Validation and limitations
 
-The portable build was compiled locally. An isolated suite passed 82 synthetic preference checks across personal and portable code using in-memory storage. Earlier component checks covered status parsing, WAV validation and simulated layouts. The downloadable programs have not undergone real-world testing. Live audio, microphone restoration, Windows startup and persistence, shortcut behavior, keyboard focus, scaling and Skydive integration remain unverified.
+Earlier isolated checks covered file verification, silent synthesis for all six voices and a moved runtime. Installer logic was checked with cached inputs for cancellation, a failed checksum and existing-folder protection. Wording and layout checks passed 309 assertions. The Reply label passed offscreen comparisons at nine simulated scales.
 
-Skydive may start listening and use your allowance when opened. Speech filtering can leave text visible. Keep content private when reporting issues.
+The full companion, interactive voice installation, clean Windows setup, live Skydive integration, microphone and speaker playback remain untested for this build. The optional shortcut is unchanged and requires an installed x64 Visual C++ v14 runtime at least as recent as the 14.51 toolset.

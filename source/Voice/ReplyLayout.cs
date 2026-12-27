@@ -11,21 +11,28 @@ namespace SkyVoice {
 
         static int Pixels(float scale,int value){return (int)Math.Round(value*scale);}
 
-        internal ReplyLayout(float scale,int measuredTitle,bool editing,bool privacy,bool focused){
+        internal ReplyLayout(float scale,int measuredTitle,bool editing,bool privacy,bool focused)
+            :this(scale,measuredTitle,0,editing,privacy,focused){}
+
+        internal ReplyLayout(float scale,int measuredTitle,int measuredField,bool editing,bool privacy,bool focused){
             Expanded=editing;
             CanSend=editing && !privacy;
             InputFocus=editing && focused;
             TitleLeft=Pixels(scale,36);
             int compact=Math.Max(Pixels(scale,218),measuredTitle+2*TitleLeft+Pixels(scale,6));
-            Width=editing?Math.Max(Pixels(scale,Card),compact):compact;
+            FieldLeft=Pixels(scale,12);
+            FieldWidth=Pixels(scale,40);
+            if(editing)FieldWidth=Math.Max(FieldWidth,measuredField+Pixels(scale,3));
+            InputLeft=FieldLeft+FieldWidth+Pixels(scale,8);
+            SendWidth=Pixels(scale,58);
+            int right=Pixels(scale,10)+SendWidth+Pixels(scale,16);
+            // Keep the normal card size unless a wide font would squeeze the editor.
+            int minimum=InputLeft+Pixels(scale,120)+right;
+            Width=editing?Math.Max(minimum,Math.Max(Pixels(scale,Card),compact)):compact;
             TitleWidth=Width-2*TitleLeft;
             EditorTop=Pixels(scale,Bar)+Pixels(scale,6);
             Height=editing?EditorTop+Pixels(scale,48):Pixels(scale,Bar);
-            FieldLeft=Pixels(scale,12);
-            FieldWidth=Pixels(scale,40);
-            SendWidth=Pixels(scale,58);
             SendLeft=Width-Pixels(scale,10)-SendWidth;
-            InputLeft=FieldLeft+FieldWidth+Pixels(scale,8);
             InputWidth=SendLeft-Pixels(scale,16)-InputLeft;
         }
 

@@ -9,10 +9,10 @@ using System.Windows.Forms;
 using System.Reflection;
 
 [assembly:AssemblyTitle("Skyweave Portable")]
-[assembly:AssemblyInformationalVersion("5.1.1-source-preview")]
+[assembly:AssemblyInformationalVersion("5.1.2-source-preview")]
 [assembly:AssemblyProduct("Skyweave")]
 [assembly:AssemblyDescription("Independent local Windows speech companion for Skydive captions")]
-[assembly:AssemblyVersion("5.1.1.0")]
+[assembly:AssemblyVersion("5.1.2.0")]
 
 namespace SkyVoice {
     sealed class Lifetime {
@@ -34,7 +34,7 @@ namespace SkyVoice {
     }
     sealed partial class Companion:ApplicationContext {
         const string KeysName="Ctrl + Alt + Shift + V";
-        const string PreviewLine="I'm checking your voice settings so you can hear what I'm doing and why.";
+        const string PreviewLine="This is how your replies will sound.";
         readonly Preferences prefs;
         readonly NotifyIcon tray=new NotifyIcon();
         readonly ContextMenuStrip menu=new ContextMenuStrip();
@@ -53,7 +53,7 @@ namespace SkyVoice {
         readonly System.Diagnostics.Stopwatch elapsed=System.Diagnostics.Stopwatch.StartNew();
         long nextScan,sessionStart;
         string replaying;
-        bool saved=true,cleaned,unknown;
+        bool saved=true,cleaned,unknown,installing;
         readonly Lifetime lifetime;
         readonly IdleWatch watch=new IdleWatch();
         bool warningPanel,watchEnabled;
@@ -203,7 +203,7 @@ namespace SkyVoice {
             if(wasClosed || now>=nextScan){
                 HashSet<int> apps=scan();
                 nextScan=now+(wasClosed ? 300 : active.Count>0 ? 650 : 900);
-                if(lifetime.ShouldExit(apps==null?(bool?)null:apps.Count>0,wasClosed) && !(tools!=null && tools.Files.Busy)){ExitThread();return;}
+                if(lifetime.ShouldExit(apps==null?(bool?)null:apps.Count>0,wasClosed) && !installing && !(tools!=null && tools.Files.Busy)){ExitThread();return;}
                 if(apps==null){
                     unknown=true;
                     panel.DismissTitleUpdate();
@@ -265,6 +265,37 @@ namespace SkyVoice {
             if(active.Count>0 && VoiceOn && !Private)speech.Warm();
             Save();
         }
+        // User action only. Never install on startup, update a manual runtime,
+        // change microphone consent or unmute the user as a side effect.
+        void GetKokoro(bool existing){
+            if(cleaned || installing || Private || existing!=LocalVoice.OfflineFilesPresent)return;
+            installing=true;
+            try{
+                if(existing){
+                    if(MessageBox.Show("Kokoro runs a Python program from LocalSpeech. Enable it only if you trust every file there. Use the existing voices?",
+                        "Enable local Kokoro voices",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                }else if(!KokoroProgress.Install(null))return;
+                if(cleaned || Private || !LocalVoice.OfflineFilesPresent)return;
+                var previous=prefs.Voice;
+                bool consent=prefs.AllowKokoro;
+                prefs.AllowKokoro=true;
+                prefs.Voice=LocalVoice.Knows(previous)?previous:"Heart (US)";
+                saved=prefs.Save();
+                if(!saved){
+                    prefs.AllowKokoro=consent;prefs.Voice=previous;
+                    Update();
+                    MessageBox.Show("Kokoro was installed. Your previous voice is still active because the preference could not be saved. Reopen setup to enable Kokoro.","Skyweave");
+                    return;
+                }
+                PortableSettings.UseSavedKokoroChoice(prefs);
+                speech.Dispose();replaying=null;
+                speech=CreateSpeaker();
+                tray.Icon=VoiceOn?on:off;
+                Update();
+                tray.ShowBalloonTip(4500,"Kokoro installed",
+                    prefs.Enabled?"Choose any Kokoro voice in the Voice menu.":"Voice is muted. Click the speaker to hear replies.",ToolTipIcon.Info);
+            }finally{installing=false;}
+        }
         void BuildMenu(){
             while(menu.Items.Count>0){var t=menu.Items[0];menu.Items.RemoveAt(0);t.Dispose();}
             var heading=menu.Items.Add(PortableSettings.Product);heading.Enabled=false;
@@ -288,7 +319,14 @@ namespace SkyVoice {
                 if(!LocalVoice.Knows(v) && firstWindows){firstWindows=false;if(voices.DropDownItems.Count>0)voices.DropDownItems.Add(new ToolStripSeparator());}
                 Add(voices.DropDownItems,v.Replace(" Desktop",""),()=>Select(v,prefs.Rate),v==speech.Voice);
             }
-            voices.Enabled=speech.Voices.Length>0;
+            if(!Array.Exists(speech.Voices,LocalVoice.Knows)){
+                bool existing=LocalVoice.OfflineFilesPresent;
+                if(voices.DropDownItems.Count>0)voices.DropDownItems.Add(new ToolStripSeparator());
+                var install=Add(voices.DropDownItems,existing?"Enable existing Kokoro voices…":"Install and select Kokoro · 405 MB",()=>GetKokoro(existing));
+                install.Enabled=!Private && !installing;
+                install.ToolTipText=existing?"Review the existing local voice setup.":"Downloads from Python.org, PyPI and GitHub. Checks the voice locally without playback. Keeps mute and microphone settings.";
+            }
+            voices.Enabled=voices.DropDownItems.Count>0;
             var rate=new ToolStripMenuItem("Speaking speed");menu.Items.Add(rate);
             foreach(var sub in new[]{mode,voices,rate}){
                 sub.DropDown.Renderer=menu.Renderer;sub.DropDown.BackColor=menu.BackColor;
@@ -324,7 +362,7 @@ namespace SkyVoice {
             if(panel.Visible)Add(menu.Items,"Hide button for now",()=>panel.Hide());
             else Add(menu.Items,"Show button now",ShowVoice);
             menu.Items.Add(new ToolStripSeparator());
-            Add(menu.Items,"Quit Skyweave",()=>{if(tools==null || !tools.Files.Busy)ExitThread();}).Enabled=tools==null || !tools.Files.Busy;
+            Add(menu.Items,"Quit Skyweave",()=>{if(!installing && (tools==null || !tools.Files.Busy))ExitThread();}).Enabled=!installing && (tools==null || !tools.Files.Busy);
         }
         protected override void ExitThreadCore(){Cleanup();base.ExitThreadCore();}
         protected override void Dispose(bool disposing){if(disposing)Cleanup();base.Dispose(disposing);}

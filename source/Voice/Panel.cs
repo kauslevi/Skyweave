@@ -129,6 +129,16 @@ namespace SkyVoice {
         }
     }
 
+    // A regular Label can wrap the last glyph at fractional display scales.
+    // Measure and draw the same single line without WinForms word wrapping.
+    sealed class ReplyFieldLabel:Label {
+        internal const TextFormatFlags FieldFlags=TextFormatFlags.SingleLine|
+            TextFormatFlags.VerticalCenter|TextFormatFlags.NoPrefix|TextFormatFlags.NoPadding;
+        protected override void OnPaint(PaintEventArgs e){
+            TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,ForeColor,FieldFlags);
+        }
+    }
+
     sealed class Floating:Form {
         [DllImport("user32.dll",SetLastError=true)]static extern bool RegisterHotKey(IntPtr hwnd,int id,uint mods,uint key);
         [DllImport("user32.dll")]static extern bool UnregisterHotKey(IntPtr hwnd,int id);
@@ -149,7 +159,7 @@ namespace SkyVoice {
         public bool HasDraft {get{return line.TextLength>0;}}
         public bool HasReply {get{return note!=null;}}
         const int Bar=ReplyLayout.Bar,Card=ReplyLayout.Card;
-        readonly int titlePixels;
+        readonly int titlePixels,fieldPixels;
         readonly Label replyTitle,replyField;
         readonly Button send;
         Rectangle inputFrame;
@@ -202,9 +212,14 @@ namespace SkyVoice {
             replyTitle.Name="VoiceReplyTitle";replyTitle.Text=replyTitle.AccessibleName=ReplyLayout.Title;
             replyTitle.Cursor=Cursors.IBeam;
             replyTitle.Click+=(s,e)=>{if(!restricted)line.Focus();};
-            replyField=SmallText(13,Art.Snow);
+            replyField=new ReplyFieldLabel{Visible=false,AutoSize=false,TextAlign=ContentAlignment.MiddleLeft,
+                UseMnemonic=false,BackColor=Art.Ink,ForeColor=Art.Snow,
+                Font=new Font("Segoe UI Semibold",13*zoom,FontStyle.Regular,GraphicsUnit.Pixel)};
+            Controls.Add(replyField);
             replyField.Name="VoiceReplyLabel";replyField.Text=replyField.AccessibleName=ReplyLayout.Field;
             replyField.Click+=(s,e)=>{if(!restricted)line.Focus();};
+            using(var g=CreateGraphics())fieldPixels=TextRenderer.MeasureText(g,replyField.Text,
+                replyField.Font,new Size(32767,32767),ReplyFieldLabel.FieldFlags).Width;
             send=new Button{Name="Speak",AccessibleName="Say reply",Text=ReplyLayout.Submit,TabIndex=2,
                 AccessibleDescription="Send this Skyweave Voice reply using the current voice settings.",
                 BackColor=Art.Snow,ForeColor=Art.Ink,FlatStyle=FlatStyle.Flat,Cursor=Cursors.Hand,
@@ -460,7 +475,7 @@ namespace SkyVoice {
             label.Visible=true;return label.Bottom;
         }
         ReplyLayout ReplyMetrics(){
-            return new ReplyLayout(zoom,titlePixels,editing,restricted,line.Focused);
+            return new ReplyLayout(zoom,titlePixels,fieldPixels,editing,restricted,line.Focused);
         }
         protected override void OnPaint(PaintEventArgs e){
             base.OnPaint(e);

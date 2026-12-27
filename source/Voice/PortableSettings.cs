@@ -12,8 +12,9 @@ namespace SkyVoice {
     // Portable refers to the application folder. User settings never travel with it.
     internal static class PortableSettings {
         const string SetupGate=@"Local\SkydiveVoicePortable_Setup_v1";
-        internal const string Product="Skyweave 5.1.1 · Portable preview";
+        internal const string Product="Skyweave 5.1.2 · Portable preview";
         internal static bool AllowKokoro {get;private set;}
+        internal static void UseSavedKokoroChoice(Preferences prefs){AllowKokoro=prefs.AllowKokoro;}
         internal static bool AllowMicPause {get;private set;}
         // A location tag limits consent to this folder. It is not an integrity check.
         internal static string SpeechLocation {
@@ -176,10 +177,32 @@ namespace SkyVoice {
             level.BackColor=ChatStyle.Well;level.ForeColor=ChatStyle.White;level.Value=prefs.Volume;
             level.Bounds=Box(425,144,89,28);body.Controls.Add(level);
             bool files=LocalVoice.OfflineFilesPresent;
-            local=Toggle("Allow my separately supplied offline Kokoro runtime",183,files && prefs.AllowKokoro);
-            local.Enabled=files;
-            LabelAt(files?"Only enable this for trusted Python, voice and model files. File presence does not verify their origin or compatibility.":
-                "Optional Kokoro files are absent or unavailable. Windows desktop speech works with compatible installed voices.",214,46);
+            local=Toggle("Use offline Kokoro voices",183,files && prefs.AllowKokoro);
+            local.Visible=local.Enabled=files;
+            string caption=target.Configured?"Install and select Kokoro  ·  405 MB":"Install Kokoro and turn on speech  ·  405 MB";
+            var install=new ChatButton{Text=caption,AccessibleName=caption,
+                BackColor=ChatStyle.Line,ForeColor=ChatStyle.White,Bounds=Box(24,183,491,31),
+                Font=Face(13,true),Visible=!files};
+            var help=new Label{AutoSize=false,Bounds=Box(24,215,498,50),UseMnemonic=false,
+                Font=Face(13,false),ForeColor=ChatStyle.Muted,TextAlign=ContentAlignment.MiddleLeft};
+            const string trusted="Enable only if you trust the speech files in LocalSpeech. Choose your preferred voice above.";
+            help.Text=files?trusted:"Free download from Python.org, PyPI and GitHub. Runs a silent voice check. Speech stays local. No API key.";
+            body.Controls.Add(install);body.Controls.Add(help);
+            install.Click+=(sender,e)=>{
+                if(!install.Enabled)return;
+                install.Enabled=false;
+                bool completed=false;
+                try{completed=KokoroProgress.Install(this);}
+                finally{install.Enabled=true;}
+                if(!LocalVoice.OfflineFilesPresent)return;
+                install.Visible=false;local.Enabled=local.Visible=true;
+                if(!completed){local.Checked=false;RefreshVoices(target.Voice);help.Text=trusted;return;}
+                string choice=LocalVoice.Knows(target.Voice)?target.Voice:"Heart (US)";
+                local.Checked=true;
+                RefreshVoices(choice);
+                if(!target.Configured)speech.Checked=true;
+                help.Text=speech.Checked?"Kokoro is ready. Pick a voice, then save choices. See microphone options below for use while listening.":"Kokoro is installed. Turn on Speak replies aloud for narration. Save choices to apply.";
+            };
             windows=WindowsVoices();
             RefreshVoices(target.Voice);
             voice.SelectionChangeCommitted+=(sender,e)=>UpdateSpeechChoice();

@@ -88,8 +88,16 @@ namespace SkyVoice {
         // or a separated dash is explicit in either case. Keep "Now-playing",
         // "Now..." and "Why?" intact. Uppercase dash and period labels remain valid.
         const string Mark=@"(?:\s*:|\s+[-–—]|[-–—](?=\s))\s*";
-        const string LeftLabel=@"(?:(?i:NOW)"+Mark+@"|NOW(?:[-–—]|\.(?!\.))\s*|(?<bare>NOW\s+))";
-        const string RightLabel=@"(?:(?i:WHY)"+Mark+@"|WHY(?:[-–—]|\.(?!\.))\s*|(?<bare>WHY\s+))";
+        // Bare uppercase or decorated legacy labels need a complete pair.
+        // Keep ordinary words, hyphenated names and isolated bracketed text intact.
+        const string LeftLabel=@"(?:(?i:NOW)"+Mark+@"|NOW(?:[-–—]|\.(?!\.))\s*|"+
+            @"(?<pairOnly>NOW\s+|(?i:\*\*NOW:\*\*|\*\*NOW\*\*:|\[NOW\]:?)\s*))";
+        const string RightLabel=@"(?:(?i:WHY)"+Mark+@"|WHY(?:[-–—]|\.(?!\.))\s*|"+
+            @"(?<pairOnly>WHY\s+|(?i:\*\*WHY:\*\*|\*\*WHY\*\*:|\[WHY\]:?)\s*))";
+        // Optional direct-entry headings only. Native titles still require the
+        // separately validated legacy format. Neither heading is spoken.
+        static readonly Regex ProgressStart=new Regex(@"^Progress\s*:\s*",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+        static readonly Regex DetailStart=new Regex(@"^(?:Details|Purpose)\s*:\s*",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
         static readonly Regex LeftStart=new Regex("^"+LeftLabel,RegexOptions.CultureInvariant);
         static readonly Regex RightStart=new Regex("^"+RightLabel,RegexOptions.CultureInvariant);
         static readonly Regex LegacyBreak=new Regex(@"(?:\s*[;•]\s*|\s+)"+RightLabel,RegexOptions.CultureInvariant);
@@ -129,13 +137,23 @@ namespace SkyVoice {
             string right=clean.Substring(bar+1).Trim();
             // For ordinary input only the first bar separates the fields.
             // Repeated bars before an explicit legacy WHY marker are delimiters.
-            var a=LeftStart.Match(left);
             string labelledRight=right.TrimStart('|',' ');
+            var progress=ProgressStart.Match(left);
+            if(progress.Success){
+                var detail=DetailStart.Match(labelledRight);
+                if(detail.Success){
+                    string message=left.Substring(progress.Length).Trim();
+                    string context=labelledRight.Substring(detail.Length).Trim();
+                    if(message.Length==0 || context.Length==0)return plain;
+                    return new DirectReply(text,message,context);
+                }
+            }
+            var a=LeftStart.Match(left);
             var b=RightStart.Match(labelledRight);
             bool paired=a.Success && b.Success;
-            if(a.Success && (paired || !a.Groups["bare"].Success))
+            if(a.Success && (paired || !a.Groups["pairOnly"].Success))
                 left=left.Substring(a.Length).Trim();
-            if(b.Success && (paired || !b.Groups["bare"].Success))
+            if(b.Success && (paired || !b.Groups["pairOnly"].Success))
                 right=labelledRight.Substring(b.Length).Trim();
             if(left.Length==0 || right.Length==0)return plain;
             return new DirectReply(text,left,paired?WithoutTitleSuffix(right):right);

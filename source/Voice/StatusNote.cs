@@ -57,7 +57,7 @@ namespace SkyVoice {
                 first=first.TrimEnd('.',',')+" "+Char.ToLowerInvariant(second[0])+second.Substring(1);
                 second="";
             }
-            return new StatusNote("Update",first,second,false,true);
+            return new StatusNote("Progress",first,second,false,true);
         }
     }
 }
